@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>Berdiyev — Loyihalar</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2b303b;--text:#eef0f4;--muted:#9aa3b2;--accent:#3ddc97;--danger:#ff7b7b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:rgba(15,17,21,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-weight:800;font-size:19px;letter-spacing:.2px}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--accent)}
+.hdr{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--card2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto}
+.tag{font-size:13px;color:var(--muted);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+.btn{appearance:none;border:0;cursor:pointer;background:var(--accent);color:#07130d;font:inherit;font-weight:700;padding:12px 18px;border-radius:999px}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.block{display:block;width:100%;margin-top:10px}
+main{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+h1,h2,h3{margin:0}
+h2{font-size:20px;margin-bottom:14px}
+h3{font-size:16px;margin:16px 0 8px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.tile{flex:0 0 132px;scroll-snap-align:start;cursor:pointer;color:inherit;text-decoration:none}
+.thumb{display:block;width:132px;height:132px;border-radius:28px;object-fit:cover;background:var(--card2)}
+.tile-name{margin-top:8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.app-title{font-size:26px;margin:16px 0}
+.media{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin-bottom:22px}
+.media>*{flex:0 0 auto;height:280px;max-width:86vw;border-radius:16px;background:var(--card2);object-fit:cover;scroll-snap-align:start}
+.card{background:var(--card);border-radius:18px;padding:14px}
+textarea,input{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+input[type=file]{padding:9px}
+.comment{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.comment:last-child{border-bottom:0}
+.cbody{min-width:0}
+.cname{font-weight:700;font-size:14px}
+.cdate{color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
+.ctext{white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,10,14,.93);backdrop-filter:blur(6px)}
+.sheet{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:var(--card);border-radius:24px;padding:24px}
+.sheet.center{text-align:center}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.logo{width:54px;height:54px;border-radius:16px;background:var(--accent);color:#07130d;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.field{margin-top:10px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.msg{min-height:20px;margin:12px 0 0;font-size:14px;word-break:break-word}
+.msg.err{color:var(--danger)}
+.msg.ok{color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#/"><span class="dot"></span>Berdiyev</a>
+  <div class="hdr" id="hdr"></div>
+</header>
+
+<main id="view"></main>
+
+<!-- Kirish oynasi -->
+<div id="gate" class="overlay" hidden>
+  <div class="sheet center">
+    <div class="logo">B</div>
+    <div id="gate1">
+      <h2>Ro'yxatdan o'tasizmi?</h2>
+      <button class="btn block" id="gYes">Ha</button>
+      <button class="btn ghost block" id="gNo">Yo'q, ghost rejimida ko'raman</button>
+    </div>
+    <div id="gate2" hidden>
+      <h2>Google orqali kirish</h2>
+      <button class="btn block" id="gGoogle">Google orqali kirish</button>
+      <button class="btn ghost block" id="gBack">Orqaga</button>
+      <p class="msg err" id="gErr"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Admin panel -->
+<div id="admin" class="overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 style="margin:0">Admin panel</h2>
+      <button class="btn ghost small" id="aClose">Yopish</button>
+    </div>
+
+    <h3>GitHub sozlamalari</h3>
+    <div class="field"><label>berdiyevpg</label><input id="ghOwner" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label>Portfolio</label><input id="ghRepo" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label>Branch</label><input id="ghBranch" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label>GitHub token (faqat shu qurilmada saqlanadi)</label><input id="github_token" type="password" autocomplete="off"></div>
+    <button class="btn ghost small block" id="ghSave">Sozlamalarni saqlash</button>
+
+    <hr>
+    <h3>Yangi ilova</h3>
+    <div class="field"><label>Nomi</label><input id="appName" maxlength="60" autocomplete="off"></div>
+    <div class="field"><label>Rasm / video (har biri 20 MB gacha)</label><input id="appFiles" type="file" accept="image/*,video/*" multiple></div>
+    <button class="btn block" id="appAdd">+ Ilova qo'shish</button>
+    <p class="msg" id="aMsg"></p>
+  </div>
+</div>
+
+<script type="module">
+/* ============ SOZLAMALAR ============ */
+const ADMIN_EMAIL = "berdiyevpg3k@gmail.com";
+
+// Firebase Console → Project settings → Your apps → Web app → firebaseConfig
+// Shu obyektni o'zingizning to'liq firebaseConfig bilan almashtiring.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA-uEagrCn9WlxmwF9MzrTNdos_y5xCDoE",
+  authDomain: "berdiyevpggithubio.firebaseapp.com",
+  appId: "1:784876925742:web:9e0e89e2a17c8d15af80bf",
+  
+};
+
+const GH_DEFAULT = { owner: "berdiyevpg", repo: "portfolio", branch: "main" };
+const MAX_FILE_MB = 20;
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+/* ================================== */
+
+const $ = (s) => document.querySelector(s);
+const configured = !JSON.stringify(FIREBASE_CONFIG).includes("PASTE_");
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+
+/* ---------- Firebase (Google kirish + izohlar) ---------- */
+let A = null, F = null, auth = null, db = null, user = null;
+
+async function initFirebase() {
+  if (!configured) return false;
+  try {
+    const [appM, authM, fsM] = await Promise.all([
+      import(FB + "firebase-app.js"),
+      import(FB + "firebase-auth.js"),
+      import(FB + "firebase-firestore.js")
+    ]);
+    const app = appM.initializeApp(FIREBASE_CONFIG);
+    A = authM; F = fsM;
+    auth = A.getAuth(app);
+    db = F.getFirestore(app);
+    return true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+}
+
+const isAdmin = () => !!user && user.email === ADMIN_EMAIL && user.emailVerified !== false;
+const isGhost = () => localStorage.getItem("mode") === "ghost";
+
+function avatar(photo, name) {
+  const ok = typeof photo === "string" && photo.startsWith("https://lh3.googleusercontent.com/");
+  if (ok) return h("img", { class: "avatar", src: photo, alt: "", referrerpolicy: "no-referrer" });
+  return h("span", { class: "avatar" }, (name || "?").trim().charAt(0).toUpperCase());
+}
+
+/* ---------- Kirish oynasi ---------- */
+function openGate(step2) {
+  $("#gate1").hidden = !!step2;
+  $("#gate2").hidden = !step2;
+  $("#gErr").textContent = "";
+  $("#gate").hidden = false;
+}
+function closeGate() { $("#gate").hidden = true; }
+
+async function googleLogin() {
+  const err = $("#gErr");
+  err.textContent = "";
+  if (!auth) { err.textContent = "Google kirishi hali sozlanmagan: fayl boshidagi FIREBASE_CONFIG ni to'ldiring."; return; }
+  try {
+    await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+  } catch (e) {
+    const m = {
+      "auth/unauthorized-domain": "Bu domen Firebase'da ruxsat etilmagan: Authentication → Settings → Authorized domains ga qo'shing.",
+      "auth/popup-closed-by-user": "Oyna yopildi.",
+      "auth/popup-blocked": "Brauzer oynani blokladi. Ruxsat bering va qayta urining.",
+      "auth/operation-not-allowed": "Firebase'da Google kirishi yoqilmagan (Authentication → Sign-in method)."
+    };
+    err.textContent = m[e.code] || ("Xato: " + (e.code || e.message));
+  }
+}
+
+$("#gYes").onclick = () => { $("#gate1").hidden = true; $("#gate2").hidden = false; };
+$("#gNo").onclick = () => { localStorage.setItem("mode", "ghost"); closeGate(); renderHeader(); route(); };
+$("#gBack").onclick = () => { $("#gate2").hidden = true; $("#gate1").hidden = false; };
+$("#gGoogle").onclick = googleLogin;
+
+/* ---------- Sarlavha ---------- */
+function renderHeader() {
+  const box = $("#hdr");
+  box.replaceChildren();
+  if (user) {
+    if (isAdmin()) box.append(h("button", { class: "btn small", onclick: openAdmin }, "Admin"));
+    box.append(avatar(user.photoURL, user.displayName));
+    box.append(h("button", { class: "btn ghost small", onclick: () => A.signOut(auth) }, "Chiqish"));
+  } else {
+    box.append(h("span", { class: "tag" }, "Ghost"));
+    box.append(h("button", { class: "btn small", onclick: () => openGate(true) }, "Kirish"));
+  }
+}
+
+/* ---------- Ilovalar ---------- */
+let apps = [];
+
+async function loadApps() {
+  try {
+    const r = await fetch("data/apps.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("no data");
+    const j = await r.json();
+    apps = Array.isArray(j) ? j : [];
+  } catch { apps = []; }
+}
+
+function thumb(app) {
+  const m = app.media && app.media[0];
+  if (!m) return h("div", { class: "thumb" });
+  if (m.type === "video") {
+    const v = h("video", { class: "thumb", src: m.src + "#t=0.5", preload: "metadata", playsinline: true });
+    v.muted = true;
+    return v;
+  }
+  return h("img", { class: "thumb", src: m.src, alt: "", loading: "lazy" });
+}
+
+function mediaEl(m) {
+  if (m.type === "video") return h("video", { src: m.src, controls: true, playsinline: true, preload: "metadata" });
+  return h("img", { src: m.src, alt: "", loading: "lazy" });
+}
+
+let unsub = null;
+function stopComments() { if (unsub) { unsub(); unsub = null; } }
+
+function showHome() {
+  stopComments();
+  const view = $("#view");
+  if (!apps.length) {
+    view.replaceChildren(h("h2", {}, "Mening loyihalarim"), h("div", { class: "empty" }, "Hozircha loyihalar yo'q."));
+    return;
+  }
+  view.replaceChildren(
+    h("h2", {}, "Mening loyihalarim"),
+    h("div", { class: "row" }, apps.map((a) =>
+      h("a", { class: "tile", href: "#/app/" + encodeURIComponent(a.id) }, thumb(a), h("div", { class: "tile-name" }, a.name))
+    ))
+  );
+}
+
+function showApp(id) {
+  stopComments();
+  const app = apps.find((a) => a.id === id);
+  if (!app) { location.hash = "#/"; return; }
+  const view = $("#view");
+  const list = h("div", { id: "clist" });
+
+  let form;
+  if (user) {
+    const ta = h("textarea", { maxlength: "500", placeholder: "Izoh yozing..." });
+    const send = h("button", { class: "btn small block" }, "Yuborish");
+    const err = h("p", { class: "msg err" });
+    send.onclick = async () => {
+      const text = ta.value.trim();
+      if (!text) return;
+      send.disabled = true; err.textContent = "";
+      try {
+        await F.addDoc(F.collection(db, "portfolio_comments"), {
+          appId: app.id,
+          uid: user.uid,
+          name: user.displayName || "Foydalanuvchi",
+          photo: user.photoURL || "",
+          text: text.slice(0, 500),
+          createdAt: F.serverTimestamp()
+        });
+        ta.value = "";
+      } catch (e) {
+        err.textContent = "Yuborib bo'lmadi: " + (e.code || e.message);
+      }
+      send.disabled = false;
+    };
+    form = h("div", { class: "card" }, ta, send, err);
+  } else {
+    form = h("div", { class: "card" },
+      h("div", { class: "muted" }, "Ghost rejimida izoh qoldirib bo'lmaydi."),
+      h("button", { class: "btn small block", onclick: () => openGate(true) }, "Google orqali kirish")
+    );
+  }
+
+  view.replaceChildren(
+    h("button", { class: "btn ghost small", onclick: () => { location.hash = "#/"; } }, "← Orqaga"),
+    h("h1", { class: "app-title" }, app.name),
+    h("div", { class: "media" }, (app.media || []).map(mediaEl)),
+    h("h2", {}, "Izohlar"),
+    form,
+    list
+  );
+
+  if (!db) {
+    list.replaceChildren(h("div", { class: "empty" }, "Izohlar hozircha mavjud emas."));
+    return;
+  }
+  const q = F.query(F.collection(db, "portfolio_comments"), F.where("appId", "==", app.id));
+  unsub = F.onSnapshot(q, (snap) => {
+    const items = snap.docs.map((d) => d.data());
+    const t = (c) => (c.createdAt && c.createdAt.toMillis ? c.createdAt.toMillis() : Date.now());
+    items.sort((a, b) => t(b) - t(a));
+    if (!items.length) { list.replaceChildren(h("div", { class: "empty" }, "Hali izoh yo'q.")); return; }
+    list.replaceChildren(...items.map((c) =>
+      h("div", { class: "comment" },
+        avatar(c.photo, c.name),
+        h("div", { class: "cbody" },
+          h("div", { class: "cname" }, String(c.name || "Foydalanuvchi"),
+            h("span", { class: "cdate" }, c.createdAt && c.createdAt.toDate ? c.createdAt.toDate().toLocaleDateString() : "")),
+          h("div", { class: "ctext" }, String(c.text || ""))
+        )
+      )
+    ));
+  }, () => {
+    list.replaceChildren(h("div", { class: "empty" }, "Izohlarni yuklab bo'lmadi."));
+  });
+}
+
+function route() {
+  const m = location.hash.match(/^#\/app\/(.+)$/);
+  if (m) showApp(decodeURIComponent(m[1]));
+  else showHome();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- Admin panel + GitHub'ga yuklash ---------- */
+function getGh() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem("gh") || "{}"); } catch {}
+  return { ...GH_DEFAULT, ...s };
+}
+
+function openAdmin() {
+  const c = getGh();
+  $("#ghOwner").value = c.owner || "";
+  $("#ghRepo").value = c.repo || "";
+  $("#ghBranch").value = c.branch || "main";
+  $("#ghToken").value = c.token || "";
+  setMsg("");
+  $("#admin").hidden = false;
+}
+$("#aClose").onclick = () => { $("#admin").hidden = true; };
+
+function setMsg(text, cls) {
+  const p = $("#aMsg");
+  p.textContent = text;
+  p.className = "msg" + (cls ? " " + cls : "");
+}
+
+function readGhForm() {
+  return {
+    owner: $("#ghOwner").value.trim(),
+    repo: $("#ghRepo").value.trim(),
+    branch: $("#ghBranch").value.trim() || "main",
+    token: $("#ghToken").value.trim()
+  };
+}
+
+$("#ghSave").onclick = () => {
+  localStorage.setItem("gh", JSON.stringify(readGhForm()));
+  setMsg("Sozlamalar saqlandi.", "ok");
+};
+
+const utf8B64 = (s) => {
+  let bin = "";
+  new TextEncoder().encode(s).forEach((x) => { bin += String.fromCharCode(x); });
+  return btoa(bin);
+};
+const utf8Dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+const fileB64 = (f) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result).split(",")[1] || "");
+  r.onerror = () => rej(new Error("Faylni o'qib bo'lmadi"));
+  r.readAsDataURL(f);
+});
+
+async function ghCall(cfg, path, method, body) {
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}` +
+    (method === "GET" ? `?ref=${encodeURIComponent(cfg.branch)}` : "");
+  const headers = {
+    Authorization: "Bearer " + cfg.token,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  if (body) headers["Content-Type"] = "application/json";
+  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+}
+
+async function ghError(r) {
+  let msg = "";
+  try { msg = (await r.json()).message || ""; } catch {}
+  const hint = r.status === 401 ? " (token noto'g'ri yoki muddati o'tgan)"
+    : r.status === 403 ? " (tokenda ruxsat yetarli emas)"
+    : r.status === 404 ? " (repozitoriy, branch yoki nom noto'g'ri)" : "";
+  return new Error(`GitHub ${r.status}: ${msg}${hint}`);
+}
+
+$("#appAdd").onclick = async () => {
+  const btn = $("#appAdd");
+  const cfg = readGhForm();
+  localStorage.setItem("gh", JSON.stringify(cfg));
+  const name = $("#appName").value.trim();
+  const files = Array.from($("#appFiles").files || []);
+
+  if (!cfg.owner || !cfg.repo || !cfg.token) { setMsg("GitHub sozlamalarini to'ldiring (nom, repozitoriy, token).", "err"); return; }
+  if (!name) { setMsg("Ilova nomini yozing.", "err"); return; }
+  if (!files.length) { setMsg("Kamida bitta rasm yoki video tanlang.", "err"); return; }
+  const big = files.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
+  if (big) { setMsg(`"${big.name}" ${MAX_FILE_MB} MB dan katta.`, "err"); return; }
+
+  btn.disabled = true;
+  try {
+    const id = Date.now().toString(36);
+    const media = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const type = f.type.startsWith("video/") ? "video" : "image";
+      const ext = ((f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5)) || (type === "video" ? "mp4" : "jpg");
+      const path = `uploads/${id}-${i + 1}.${ext}`;
+      setMsg(`Yuklanmoqda ${i + 1}/${files.length}...`);
+      const r = await ghCall(cfg, path, "PUT", { message: "Add media: " + name, content: await fileB64(f), branch: cfg.branch });
+      if (!r.ok) throw await ghError(r);
+      media.push({ type, src: path });
+    }
+
+    setMsg("Ro'yxat yangilanmoqda...");
+    let list = [], sha;
+    const g = await ghCall(cfg, "data/apps.json", "GET");
+    if (g.ok) {
+      const j = await g.json();
+      sha = j.sha;
+      list = JSON.parse(utf8Dec(j.content));
+      if (!Array.isArray(list)) list = [];
+    } else if (g.status !== 404) {
+      throw await ghError(g);
+    }
+    list.unshift({ id, name, createdAt: new Date().toISOString(), media });
+    const body = { message: "Add app: " + name, content: utf8B64(JSON.stringify(list, null, 2)), branch: cfg.branch };
+    if (sha) body.sha = sha;
+    const p = await ghCall(cfg, "data/apps.json", "PUT", body);
+    if (!p.ok) throw await ghError(p);
+
+    $("#appName").value = "";
+    $("#appFiles").value = "";
+    setMsg("GitHub'ga yuklandi ✓ Saytda 1–2 daqiqadan keyin ko'rinadi.", "ok");
+  } catch (e) {
+    setMsg(e.message || "Xatolik", "err");
+  }
+  btn.disabled = false;
+};
+
+/* ---------- Ishga tushirish ---------- */
+function gateCheck() {
+  if (user || isGhost()) closeGate();
+  else openGate(false);
+}
+
+(async function boot() {
+  await loadApps();
+  const ok = await initFirebase();
+  if (ok) {
+    await new Promise((resolve) => {
+      let first = true;
+      A.onAuthStateChanged(auth, (u) => {
+        user = u;
+        if (u) localStorage.removeItem("mode");
+        renderHeader();
+        gateCheck();
+        if (!first) route();
+        if (first) { first = false; resolve(); }
+      });
+    });
+  } else {
+    renderHeader();
+    gateCheck();
+  }
+  route();
+})();
+</script>
+</body>
+</html>
