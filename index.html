@@ -97,7 +97,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
     <div class="field"><label>berdiyevpg</label><input id="ghOwner" autocapitalize="off" autocomplete="off"></div>
     <div class="field"><label>Portfolio</label><input id="ghRepo" autocapitalize="off" autocomplete="off"></div>
     <div class="field"><label>Branch</label><input id="ghBranch" autocapitalize="off" autocomplete="off"></div>
-    <div class="field"><label>GitHub token (faqat shu qurilmada saqlanadi)</label><input id="github_token" type="password" autocomplete="off"></div>
+    <div class="field"><label>GitHub token (faqat shu qurilmada saqlanadi)</label><input id="ghToken" type="password" autocomplete="off"></div>
     <button class="btn ghost small block" id="ghSave">Sozlamalarni saqlash</button>
 
     <hr>
@@ -119,7 +119,8 @@ const FIREBASE_CONFIG = {
   apiKey: "AIzaSyA-uEagrCn9WlxmwF9MzrTNdos_y5xCDoE",
   authDomain: "berdiyevpggithubio.firebaseapp.com",
   appId: "1:784876925742:web:9e0e89e2a17c8d15af80bf",
-  
+    projectId: "berdiyevpggithubio",
+    
 };
 
 const GH_DEFAULT = { owner: "berdiyevpg", repo: "portfolio", branch: "main" };
