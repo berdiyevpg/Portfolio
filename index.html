@@ -196,6 +196,8 @@ html.ob{filter:grayscale(1)}
 .gallery img{cursor:zoom-in}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:grid;place-items:center;cursor:zoom-out}
 .zoom img{max-width:96vw;max-height:94vh}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row span{flex:1 1 100%;font-weight:600}
 </style>
 </head>
 <body>
@@ -276,14 +278,18 @@ html.ob{filter:grayscale(1)}
     </div>
 
     <h3 class="sub">GitHub sozlamalari</h3>
-    <div class="field"><label for="ghOwner">berdiyevpg</label><input id="ghOwner" autocapitalize="off" autocomplete="off"></div>
-    <div class="field"><label for="ghRepo">Portfolio</label><input id="ghRepo" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label for="ghOwner">GitHub foydalanuvchi nomi</label><input id="ghOwner" autocapitalize="off" autocomplete="off"></div>
+    <div class="field"><label for="ghRepo">Repozitoriy nomi</label><input id="ghRepo" autocapitalize="off" autocomplete="off"></div>
     <div class="field"><label for="ghBranch">Branch</label><input id="ghBranch" autocapitalize="off" autocomplete="off"></div>
     <div class="field"><label for="ghToken">GitHub token (faqat shu qurilmada saqlanadi)</label><input id="ghToken" type="password" autocomplete="off"></div>
     <button class="btn ghost sm block" id="ghSave" type="button">Sozlamalarni saqlash</button>
 
     <hr>
-    <h3 class="sub">Yangi ilova</h3>
+    <h3 class="sub">Qo‘shilgan ilovalar</h3>
+    <button class="btn ghost sm" id="listBtn" type="button">Ro‘yxatni ko‘rsatish</button>
+    <div id="appList"></div>
+    <hr>
+    <h3 class="sub" id="formTitle">Yangi ilova</h3>
     <div class="field"><label for="appName">Nomi</label><input id="appName" maxlength="60" autocomplete="off"></div>
     <div class="field"><label for="appFiles">Rasm va video (har biri 20 MB gacha)</label><input id="appFiles" type="file" accept="image/*,video/*" multiple></div>
     <div class="field"><label for="appApk">Ilova fayli (APK yoki ZIP)</label><input id="appApk" type="file" accept=".apk,.zip,application/vnd.android.package-archive,application/zip"></div>
@@ -391,7 +397,13 @@ const isGhost = () => store.get("mode") === "ghost";
 
 function avatar(photo, name) {
   const ok = typeof photo === "string" && photo.startsWith("https://lh3.googleusercontent.com/");
-  if (ok) return h("img", { class: "ava", src: photo, alt: "", referrerpolicy: "no-referrer" });
+  if (ok) {
+    // referrerpolicy src'dan oldin qo'yiladi
+    const img = h("img", { class: "ava", alt: "", referrerpolicy: "no-referrer" });
+    img.onerror = () => img.replaceWith(avatar(null, name));
+    img.src = photo;
+    return img;
+  }
   return h("span", { class: "ava" }, (name || "?").trim().charAt(0).toUpperCase());
 }
 
@@ -692,6 +704,66 @@ document.addEventListener("click", (e) => {
   if (e.target.matches(".gallery img")) document.body.append(h("div", { class: "zoom" }, h("img", { src: e.target.src, alt: "" })));
 });
 
+let editId = null;
+function resetForm() {
+  editId = null;
+  for (const q of ["#appName", "#appFiles", "#appApk", "#appLink"]) $(q).value = "";
+  $("#formTitle").textContent = "Yangi ilova";
+  $("#appAdd").textContent = "Ilova qo'shish";
+}
+
+async function readList(cfg) {
+  const g = await ghCall(cfg, "data/apps.json", "GET");
+  if (!g.ok) throw await ghError(g);
+  const j = await g.json();
+  return { sha: j.sha, list: JSON.parse(utf8Dec(j.content)) };
+}
+
+async function removeFiles(cfg, paths) {
+  for (const path of paths) {
+    if (!/^uploads\//.test(path || "")) continue;
+    const g = await ghCall(cfg, path, "GET");
+    if (g.ok) await ghCall(cfg, path, "DELETE", { message: "Delete file", sha: (await g.json()).sha, branch: cfg.branch });
+  }
+}
+
+async function showAdminList() {
+  const box = $("#appList");
+  try {
+    const { list } = await readList(readGhForm());
+    box.replaceChildren(...list.map((a) => h("div", { class: "row" },
+      h("span", {}, a.name),
+      h("button", { class: "btn ghost sm", type: "button", onclick: () => {
+        resetForm();
+        editId = a.id;
+        $("#appName").value = a.name;
+        $("#formTitle").textContent = "Tahrirlash: " + a.name + " (yangi fayl tanlasangiz, eskisi almashadi)";
+        $("#appAdd").textContent = "Saqlash";
+        $("#formTitle").scrollIntoView();
+      } }, "✏️ O'zgartirish"),
+      h("button", { class: "btn ghost sm", type: "button", onclick: () => deleteApp(a) }, "🗑️ O'chirish")
+    )));
+    if (!list.length) box.textContent = "Hozircha ilova yo'q.";
+  } catch (e) { setMsg(e.message || "Xatolik", "err"); }
+}
+
+async function deleteApp(a) {
+  if (!confirm(`"${a.name}" o'chirilsinmi?`)) return;
+  const cfg = readGhForm();
+  try {
+    setMsg("O'chirilmoqda...");
+    const { list, sha } = await readList(cfg);
+    const next = list.filter((x) => x.id !== a.id);
+    const p = await ghCall(cfg, "data/apps.json", "PUT", { message: "Delete app: " + a.name, content: utf8B64(JSON.stringify(next, null, 2)), branch: cfg.branch, sha });
+    if (!p.ok) throw await ghError(p);
+    await removeFiles(cfg, [...(a.media || []).map((m) => m.src), a.download]);
+    if (editId === a.id) resetForm();
+    await showAdminList();
+    setMsg("O'chirildi. Saytda 1–2 daqiqadan keyin yo'qoladi.", "ok");
+  } catch (e) { setMsg(e.message || "Xatolik", "err"); }
+}
+$("#listBtn").onclick = showAdminList;
+
 $("#appAdd").onclick = async () => {
   const btn = $("#appAdd");
   const cfg = readGhForm();
@@ -701,7 +773,7 @@ $("#appAdd").onclick = async () => {
 
   if (!cfg.owner || !cfg.repo || !cfg.token) { setMsg("GitHub sozlamalarini to'ldiring: foydalanuvchi, repozitoriy va token.", "err"); return; }
   if (!name) { setMsg("Ilova nomini yozing.", "err"); return; }
-  if (!files.length) { setMsg("Kamida bitta rasm yoki video tanlang.", "err"); return; }
+  if (!files.length && !editId) { setMsg("Kamida bitta rasm yoki video tanlang.", "err"); return; }
   if (files.length > 8) { setMsg("Ko'pi bilan 8 ta rasm yoki video tanlang.", "err"); return; }
   const big = files.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
   if (big) { setMsg(`"${big.name}" ${MAX_FILE_MB} MB dan katta.`, "err"); return; }
@@ -711,13 +783,13 @@ $("#appAdd").onclick = async () => {
 
   btn.disabled = true;
   try {
-    const id = Date.now().toString(36);
-    const media = [];
+    const stamp = Date.now().toString(36), id = editId || stamp;
+    let media = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       const type = f.type.startsWith("video/") ? "video" : "image";
       const ext = ((f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5)) || (type === "video" ? "mp4" : "jpg");
-      const path = `uploads/${id}-${i + 1}.${ext}`;
+      const path = `uploads/${stamp}-${i + 1}.${ext}`;
       setMsg(`Yuklanmoqda ${i + 1}/${files.length}...`);
       const r = await ghCall(cfg, path, "PUT", { message: "Add media: " + name, content: await fileB64(f), branch: cfg.branch });
       if (!r.ok) throw await ghError(r);
@@ -728,7 +800,7 @@ $("#appAdd").onclick = async () => {
     if (apk) {
       setMsg("Ilova fayli yuklanmoqda...");
       const ext = apk.name.toLowerCase().endsWith(".zip") ? "zip" : "apk";
-      download = `uploads/${id}-app.${ext}`;
+      download = `uploads/${stamp}-app.${ext}`;
       const r = await ghCall(cfg, download, "PUT", { message: "Add app file: " + name, content: await fileB64(apk), branch: cfg.branch });
       if (!r.ok) throw await ghError(r);
     }
@@ -744,11 +816,21 @@ $("#appAdd").onclick = async () => {
     } else if (g.status !== 404) {
       throw await ghError(g);
     }
-    list.unshift({ id, name, createdAt: new Date().toISOString(), media, download });
+    let old = [];
+    if (editId) {
+      const a = list.find((x) => x.id === editId);
+      if (!a) throw new Error("Bu ilova ro'yxatda topilmadi.");
+      if (media.length) old = (a.media || []).map((m) => m.src); else media = a.media;
+      if (download && a.download && download !== a.download) old.push(a.download);
+      Object.assign(a, { name, media, download: download || a.download || "" });
+    } else list.unshift({ id, name, createdAt: new Date().toISOString(), media, download });
     const body = { message: "Add app: " + name, content: utf8B64(JSON.stringify(list, null, 2)), branch: cfg.branch };
     if (sha) body.sha = sha;
     const p = await ghCall(cfg, "data/apps.json", "PUT", body);
     if (!p.ok) throw await ghError(p);
+    await removeFiles(cfg, old);
+    resetForm();
+    $("#appList").replaceChildren();
 
     $("#appName").value = "";
     $("#appFiles").value = "";
