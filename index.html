@@ -198,6 +198,10 @@ html.ob{filter:grayscale(1)}
 .zoom img{max-width:96vw;max-height:94vh}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .row span{flex:1 1 100%;font-weight:600}
+#curMedia{display:flex;flex-wrap:wrap;gap:8px}
+.thumb{position:relative;width:80px;height:80px}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.thumb button{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:50%;background:#b3261e;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -291,7 +295,8 @@ html.ob{filter:grayscale(1)}
     <hr>
     <h3 class="sub" id="formTitle">Yangi ilova</h3>
     <div class="field"><label for="appName">Nomi</label><input id="appName" maxlength="60" autocomplete="off"></div>
-    <div class="field"><label for="appFiles">Rasm va video (har biri 20 MB gacha)</label><input id="appFiles" type="file" accept="image/*,video/*" multiple></div>
+    <div class="field"><label for="appFiles">8 tagacha rasm va 1 ta video (har biri 20 MB gacha)</label><input id="appFiles" type="file" accept="image/*,video/*" multiple></div>
+    <div id="curMedia"></div>
     <div class="field"><label for="appApk">Ilova fayli (APK yoki ZIP)</label><input id="appApk" type="file" accept=".apk,.zip,application/vnd.android.package-archive,application/zip"></div>
     <div class="field"><label for="appLink">Yoki yuklab olish havolasi (katta fayllar uchun)</label><input id="appLink" type="url" placeholder="https://" autocomplete="off"></div>
     <button class="btn block" id="appAdd" type="button">Ilova qo'shish</button>
@@ -704,9 +709,17 @@ document.addEventListener("click", (e) => {
   if (e.target.matches(".gallery img")) document.body.append(h("div", { class: "zoom" }, h("img", { src: e.target.src, alt: "" })));
 });
 
-let editId = null;
+let editId = null, editMedia = [];
+function paintMedia() {
+  $("#curMedia").replaceChildren(...editMedia.map((m) => h("div", { class: "thumb" },
+    h(m.type === "video" ? "video" : "img", { src: m.src }),
+    h("button", { type: "button", "aria-label": "Olib tashlash", onclick: () => { editMedia = editMedia.filter((x) => x !== m); paintMedia(); } }, "✕")
+  )));
+}
 function resetForm() {
   editId = null;
+  editMedia = [];
+  paintMedia();
   for (const q of ["#appName", "#appFiles", "#appApk", "#appLink"]) $(q).value = "";
   $("#formTitle").textContent = "Yangi ilova";
   $("#appAdd").textContent = "Ilova qo'shish";
@@ -736,8 +749,10 @@ async function showAdminList() {
       h("button", { class: "btn ghost sm", type: "button", onclick: () => {
         resetForm();
         editId = a.id;
+        editMedia = [...(a.media || [])];
+        paintMedia();
         $("#appName").value = a.name;
-        $("#formTitle").textContent = "Tahrirlash: " + a.name + " (yangi fayl tanlasangiz, eskisi almashadi)";
+        $("#formTitle").textContent = "Tahrirlash: " + a.name + " (yangi rasmlar mavjudlariga qo‘shiladi)";
         $("#appAdd").textContent = "Saqlash";
         $("#formTitle").scrollIntoView();
       } }, "✏️ O'zgartirish"),
@@ -774,7 +789,10 @@ $("#appAdd").onclick = async () => {
   if (!cfg.owner || !cfg.repo || !cfg.token) { setMsg("GitHub sozlamalarini to'ldiring: foydalanuvchi, repozitoriy va token.", "err"); return; }
   if (!name) { setMsg("Ilova nomini yozing.", "err"); return; }
   if (!files.length && !editId) { setMsg("Kamida bitta rasm yoki video tanlang.", "err"); return; }
-  if (files.length > 8) { setMsg("Ko'pi bilan 8 ta rasm yoki video tanlang.", "err"); return; }
+  const videos = files.filter((f) => f.type.startsWith("video/")).length + editMedia.filter((m) => m.type === "video").length;
+  const images = files.length + editMedia.length - videos;
+  if (images > 8 || videos > 1) { setMsg(`Ko'pi bilan 8 ta rasm va 1 ta video. Hozir: ${images} rasm, ${videos} video.`, "err"); return; }
+  if (!images && !videos) { setMsg("Kamida bitta rasm yoki video qoldiring.", "err"); return; }
   const big = files.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
   if (big) { setMsg(`"${big.name}" ${MAX_FILE_MB} MB dan katta.`, "err"); return; }
 
@@ -820,7 +838,9 @@ $("#appAdd").onclick = async () => {
     if (editId) {
       const a = list.find((x) => x.id === editId);
       if (!a) throw new Error("Bu ilova ro'yxatda topilmadi.");
-      if (media.length) old = (a.media || []).map((m) => m.src); else media = a.media;
+      const keep = new Set(editMedia.map((m) => m.src));
+      old = (a.media || []).map((m) => m.src).filter((src) => !keep.has(src));
+      media = [...editMedia, ...media];
       if (download && a.download && download !== a.download) old.push(a.download);
       Object.assign(a, { name, media, download: download || a.download || "" });
     } else list.unshift({ id, name, createdAt: new Date().toISOString(), media, download });
