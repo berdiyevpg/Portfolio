@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "my07gh31",
+    "name": "berdiyevsapp.apk",
+    "createdAt": "2026-12-23T14:06:25.014Z",
+    "media": [
+      {
+        "type": "image",
+        "src": "uploads/my07gh31-1.jpg"
+      },
+      {
+        "type": "image",
+        "src": "uploads/my07gh31-2.jpg"
+      },
+      {
+        "type": "image",
+        "src": "uploads/my07gh31-3.jpg"
+      }
+    ],
+    "download": "uploads/my07gh31-app.apk"
+  }
+]
